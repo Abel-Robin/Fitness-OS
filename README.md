@@ -18,6 +18,18 @@ npm run typecheck
 Create an account from `/login` (email + password, or username + generated login code).
 The first run seeds the 69-exercise library and three starter routines.
 
+## Verified (see artifacts/audit/verify.log)
+
+- format:check: PASS
+- tsc -b: PASS
+- test:coverage: PASS (80/70 thresholds; actual 88.81% statements / 85.6% branches)
+- audit:mutation: 17/18 killed (1 equivalent, 0 survived)
+- build: PASS
+- size:check: PASS
+- surface:check: PASS
+- audit:tests: PASS
+- Docker-dependent tests (test:db, mirror integration): not run in this environment (Docker unavailable)
+
 ## Authentication
 
 Two real sign-in methods, both backed by PBKDF2-SHA256 hashing:

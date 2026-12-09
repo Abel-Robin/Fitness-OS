@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   CalendarPlus,
   Copy,
@@ -9,13 +9,16 @@ import {
   Pencil,
   Play,
   Plus,
+  Sparkles,
   Trash2,
+  Layers,
 } from 'lucide-react';
 import { useApp } from '@/app/AppContext';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Badge, Card, EmptyState } from '@/components/ui/Card';
 import { Dropdown, DropdownItem, Modal } from '@/components/ui/Modal';
 import { RoutineEditor } from '@/components/routine/RoutineEditor';
+import { GeneratorModal } from '@/components/routines/GeneratorModal';
 import {
   createRoutine,
   deleteRoutine,
@@ -34,6 +37,7 @@ export default function RoutinesPage() {
   const [editing, setEditing] = useState<Routine | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Routine | null>(null);
+  const [generatorOpen, setGeneratorOpen] = useState(false);
   if (!user) return null;
 
   const routines = routinesFor(user.id);
@@ -61,15 +65,25 @@ export default function RoutinesPage() {
             Reusable templates with target sets, rep ranges and rest times.
           </p>
         </div>
-        <Button
-          icon={Plus}
-          onClick={() => {
-            setEditing(null);
-            setEditorOpen(true);
-          }}
-        >
-          New routine
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" icon={Sparkles} onClick={() => setGeneratorOpen(true)}>
+            Generate
+          </Button>
+          <Link to="/programs">
+            <Button variant="ghost" icon={Layers}>
+              Blocks
+            </Button>
+          </Link>
+          <Button
+            icon={Plus}
+            onClick={() => {
+              setEditing(null);
+              setEditorOpen(true);
+            }}
+          >
+            New routine
+          </Button>
+        </div>
       </div>
 
       {routines.length === 0 ? (
@@ -296,6 +310,14 @@ export default function RoutinesPage() {
       )}
 
       <RoutineEditor open={editorOpen} routine={editing} onClose={() => setEditorOpen(false)} />
+
+      <GeneratorModal
+        open={generatorOpen}
+        onClose={() => setGeneratorOpen(false)}
+        userId={user.id}
+        onToast={toast}
+        onStart={() => navigate('/workout')}
+      />
 
       <Modal
         open={Boolean(confirmDelete)}

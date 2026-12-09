@@ -6,6 +6,7 @@ import { Badge, Card, EmptyState, StatCard, Tabs } from '@/components/ui/Card';
 import { Input, Select } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { allPRs } from '@/lib/data/workouts';
+import { daysStanding } from '@/lib/records';
 import { exerciseById } from '@/lib/data/exercises';
 import { MUSCLE_GROUPS, type PRType } from '@/lib/types';
 import { formatWeight, prettyDate } from '@/lib/utils';
@@ -167,7 +168,8 @@ export default function RecordsPage() {
                     </p>
                     <p className="text-[10px] text-ink-500">
                       {formatWeight(pr.weight, settings.unit)} × {pr.reps} ·{' '}
-                      {prettyDate(pr.achievedAt)}
+                      {prettyDate(pr.achievedAt)} · {daysStanding(pr.achievedAt, new Date())}d
+                      standing
                     </p>
                   </div>
                 ))}

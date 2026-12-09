@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Suspense } from 'react';
 import {
   Award,
   Bell,
@@ -101,6 +102,20 @@ function useMediaQuery(query: string) {
     return () => mq.removeEventListener('change', handler);
   }, [query]);
   return matches;
+}
+
+function RouteSkeleton() {
+  return (
+    <div className="space-y-4 animate-pulse" aria-busy="true" aria-live="polite">
+      <div className="h-8 w-48 rounded-lg bg-white/[0.06]" />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-24 rounded-xl bg-white/[0.04]" />
+        ))}
+      </div>
+      <div className="h-64 rounded-xl bg-white/[0.04]" />
+    </div>
+  );
 }
 
 export function Shell() {
@@ -383,7 +398,9 @@ export function Shell() {
         </header>
 
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-5 sm:px-6 sm:py-7">
-          <Outlet />
+          <Suspense fallback={<RouteSkeleton />}>
+            <Outlet />
+          </Suspense>
         </main>
 
         <footer className="border-t border-white/[0.04] px-6 py-4 text-[11px] text-ink-500">

@@ -39,6 +39,7 @@ import {
   ensureChallenges,
 } from '@/lib/data/gamification';
 import { CompletionModal } from '@/components/workout/CompletionModal';
+import { PlateauWatchlist } from '@/components/dashboard/PlateauWatchlist';
 import type { CompletionResult } from '@/lib/data/workouts';
 import {
   formatDuration,
@@ -360,6 +361,8 @@ export default function DashboardPage() {
 
         {/* Right column */}
         <div className="space-y-4">
+          <PlateauWatchlist userId={user.id} />
+
           <Card className="p-5">
             <div className="flex items-center justify-between">
               <span className="eyebrow">Level {progress.level}</span>

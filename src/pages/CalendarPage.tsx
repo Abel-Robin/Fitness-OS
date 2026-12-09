@@ -16,6 +16,7 @@ import { scheduledFor, skipScheduled } from '@/lib/data/routines';
 import { activeWorkout, historyFor, startWorkout } from '@/lib/data/workouts';
 import { workoutVolume } from '@/lib/data/analytics';
 import { cn, formatVolume, toDateKey } from '@/lib/utils';
+import { TrainingYear } from '@/components/calendar/TrainingYear';
 
 export default function CalendarPage() {
   const { user, settings, toast } = useApp();
@@ -121,6 +122,14 @@ export default function CalendarPage() {
           value={monthScheduled.filter((s) => s.status === 'completed').length}
         />
       </div>
+
+      <TrainingYear
+        userId={user.id}
+        year={cursor.getFullYear()}
+        month={cursor.getMonth()}
+        unit={settings.unit}
+        onToast={toast}
+      />
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <Card className="p-3 sm:p-4">

@@ -1,0 +1,13 @@
+Baseline recorded before any changes.
+
+npm run format:check: PASS (exit 0)
+npx tsc -b: PASS (exit 0)
+npm run build: PASS (exit 0)
+
+Chunk table (raw / gzip):
+  dist/assets/index-DCJezAVX.js   932.05 kB  gzip 253.94 kB   (entry, single chunk)
+  dist/assets/dist-C6TMRBTk.js    233.15 kB  gzip  61.01 kB   (supabase, dynamic)
+  dist/assets/index-DNg_vMde.css  38.46 kB   gzip   7.55 kB
+
+Initial JS (entry static closure) = 253.94 kB gzip (supabase chunk is dynamic, excluded).
+No route-level code splitting existed; all 17 routes bundled into the single entry chunk.

@@ -1,25 +1,13 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Shell } from '@/components/layout/Shell';
 import { LogoMark } from '@/components/Logo';
 import { useApp } from '@/app/AppContext';
+import { routes } from '@/app/routes';
 import AuthPage from '@/pages/AuthPage';
-import DashboardPage from '@/pages/DashboardPage';
-import WorkoutPage from '@/pages/WorkoutPage';
-import PlannerPage from '@/pages/PlannerPage';
-import RoutinesPage from '@/pages/RoutinesPage';
-import LibraryPage from '@/pages/LibraryPage';
-import HistoryPage from '@/pages/HistoryPage';
-import WorkoutDetailPage from '@/pages/WorkoutDetailPage';
-import RecordsPage from '@/pages/RecordsPage';
-import AnalyticsPage from '@/pages/AnalyticsPage';
-import CalendarPage from '@/pages/CalendarPage';
-import GoalsPage from '@/pages/GoalsPage';
-import AchievementsPage from '@/pages/AchievementsPage';
-import ChallengesPage from '@/pages/ChallengesPage';
-import CommunityPage from '@/pages/CommunityPage';
-import ProfilePage from '@/pages/ProfilePage';
-import SettingsPage from '@/pages/SettingsPage';
 import NotFoundPage from '@/pages/NotFoundPage';
+
+const lazyRoutes = routes.map((r) => ({ ...r, Component: lazy(r.lazy) }));
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { user, loading } = useApp();
@@ -56,22 +44,9 @@ export default function App() {
         }
       >
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/workout" element={<WorkoutPage />} />
-        <Route path="/planner" element={<PlannerPage />} />
-        <Route path="/routines" element={<RoutinesPage />} />
-        <Route path="/library" element={<LibraryPage />} />
-        <Route path="/history" element={<HistoryPage />} />
-        <Route path="/history/:id" element={<WorkoutDetailPage />} />
-        <Route path="/records" element={<RecordsPage />} />
-        <Route path="/analytics" element={<AnalyticsPage />} />
-        <Route path="/calendar" element={<CalendarPage />} />
-        <Route path="/goals" element={<GoalsPage />} />
-        <Route path="/achievements" element={<AchievementsPage />} />
-        <Route path="/challenges" element={<ChallengesPage />} />
-        <Route path="/community" element={<CommunityPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/settings" element={<SettingsPage />} />
+        {lazyRoutes.map((r) => (
+          <Route key={r.path} path={r.path} element={<r.Component />} />
+        ))}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

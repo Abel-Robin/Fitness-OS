@@ -96,7 +96,7 @@ export async function signUp(input: SignUpInput): Promise<{ profile: Profile; lo
   if (findBy('credentials', (c) => c.usernameLower === username.toLowerCase()))
     throw new AuthError('That username is taken.', 'username_taken');
 
-  const passwordHash = await hashSecret(input.password);
+  const passwordHash = await hashSecret(input.password, 600_000);
   const loginCode = generateLoginCode();
   const codeHash = await hashSecret(loginCode.replace('-', ''), 60_000);
   const id = uid('usr');
@@ -143,6 +143,14 @@ export async function signUp(input: SignUpInput): Promise<{ profile: Profile; lo
     autoRestTimer: true,
     showRpe: false,
     rpeEnabled: false,
+    weekStart: 'monday',
+    timeFormat: '24',
+    dateFormat: 'iso',
+    equipmentProfileId: 'eqp_commercial',
+    cues: { sound: true, haptics: true },
+    digest: { enabled: false, muted: [] },
+    wakeLock: false,
+    restNotification: false,
     notifications: {
       workoutReminders: true,
       prAlerts: true,
@@ -181,6 +189,7 @@ export async function createSession(userId: string): Promise<string> {
     userId,
     tokenHash,
     createdAt: now.toISOString(),
+    issuedAt: now.toISOString(),
     lastSeenAt: now.toISOString(),
     expiresAt: expires.toISOString(),
     device: deviceLabel(),
@@ -205,6 +214,16 @@ export async function getSessionUser(): Promise<Profile | null> {
   }
   const profile = findBy('profiles', (p) => p.id === session.userId);
   if (!profile || profile.deletedAt) return null;
+  if (
+    profile.sessionsRevokedAt &&
+    new Date(session.issuedAt ?? session.createdAt).getTime() < profile.sessionsRevokedAt
+  ) {
+    write((d) => {
+      d.sessions = d.sessions.filter((s) => s.id !== session.id);
+    });
+    localStorage.removeItem(SESSION_KEY);
+    return null;
+  }
 
   // Refresh last seen at most once a minute to limit writes.
   if (Date.now() - new Date(session.lastSeenAt).getTime() > 60_000) {
@@ -280,6 +299,17 @@ async function verifyCredential(
     throw new AuthError('Email or password is incorrect.', 'invalid');
   }
   await clearFailures(cred.userId);
+  // Transparently upgrade legacy (120k) hashes to 600k on next successful login.
+  if (cred.password.iterations < 600_000) {
+    const upgraded = await hashSecret(secret, 600_000);
+    write((d) => {
+      const c = d.credentials.find((x) => x.userId === cred.userId);
+      if (c) {
+        c.password = upgraded as unknown as typeof c.password;
+        c.updatedAt = nowISO();
+      }
+    });
+  }
   return finishLogin(cred.userId, { email: cred.emailLower, password: secret });
 }
 
@@ -372,7 +402,7 @@ export async function changePassword(userId: string, current: string, next: stri
     throw new AuthError('Current password is incorrect.', 'invalid');
   const pwError = validatePassword(next);
   if (pwError) throw new AuthError(pwError);
-  const hash = await hashSecret(next);
+  const hash = await hashSecret(next, 600_000);
   write((d) => {
     const c = d.credentials.find((x) => x.userId === userId);
     if (c) {
@@ -406,7 +436,7 @@ export async function recoverWithCode(username: string, code: string, newPasswor
   }
   const pwError = validatePassword(newPassword);
   if (pwError) throw new AuthError(pwError);
-  const hash = await hashSecret(newPassword);
+  const hash = await hashSecret(newPassword, 600_000);
   write((d) => {
     const c = d.credentials.find((x) => x.userId === cred.userId);
     if (!c) return;

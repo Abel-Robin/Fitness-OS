@@ -1,0 +1,27 @@
+{
+  "totalInitialGzip": 220074,
+  "limit": 307200,
+  "chunks": [
+    {
+      "file": "assets/index-lW8PldPP.js",
+      "raw": 138495,
+      "gzip": 42807
+    },
+    {
+      "file": "assets/react-C81ONvQ9.js",
+      "raw": 164589,
+      "gzip": 53630
+    },
+    {
+      "file": "assets/recharts-DKZ3CZWd.js",
+      "raw": 435949,
+      "gzip": 115383
+    },
+    {
+      "file": "assets/icons-BV6HIhSo.js",
+      "raw": 42530,
+      "gzip": 8254
+    }
+  ],
+  "routeChunksReachable": []
+}

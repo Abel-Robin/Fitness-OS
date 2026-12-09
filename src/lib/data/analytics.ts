@@ -1,6 +1,8 @@
-import type { MuscleGroup, Workout, WorkoutExercise } from '../types';
+import type { MuscleGroup, WeekStart, Workout, WorkoutExercise } from '../types';
 import { db } from '../store';
 import { toDateKey } from '../utils';
+import { addCalendarDays, startOfWeekFor } from '../week';
+import { settingsFor } from './settings';
 
 export function completedWorkouts(userId: string): Workout[] {
   return db()
@@ -57,27 +59,46 @@ export function statsForRange(userId: string, from: Date, to: Date): RangeStats 
   };
 }
 
-export function weekBounds(offsetWeeks = 0) {
-  const now = new Date();
-  const start = new Date(now);
-  const dow = (start.getDay() + 6) % 7;
-  start.setDate(start.getDate() - dow + offsetWeeks * 7);
-  start.setHours(0, 0, 0, 0);
+/** Week boundaries from the shared helper, using the configured week start. */
+export function weekBounds(offsetWeeks = 0, weekStart: WeekStart = 'monday', now = new Date()) {
+  const start = addCalendarDays(startOfWeekFor(now, weekStart), offsetWeeks * 7);
   const end = new Date(start);
   end.setDate(end.getDate() + 6);
   end.setHours(23, 59, 59, 999);
   return { start, end };
 }
 
+export function weekStartForUser(userId: string): WeekStart {
+  return settingsFor(userId).weekStart;
+}
+
 export function weeklyStats(userId: string, offsetWeeks = 0) {
-  const { start, end } = weekBounds(offsetWeeks);
+  const weekStart = weekStartForUser(userId);
+  const { start, end } = weekBounds(offsetWeeks, weekStart);
   const current = statsForRange(userId, start, end);
   const prev = statsForRange(
     userId,
-    weekBounds(offsetWeeks - 1).start,
-    weekBounds(offsetWeeks - 1).end,
+    weekBounds(offsetWeeks - 1, weekStart).start,
+    weekBounds(offsetWeeks - 1, weekStart).end,
   );
   return { ...current, start, end, previous: prev };
+}
+
+/** Consecutive weeks with at least one session, from the configured week start. */
+export function weeklyStreak(userId: string, weekStart: WeekStart): number {
+  const trained = new Set(
+    completedWorkouts(userId).map((w) =>
+      toDateKey(startOfWeekFor(new Date(w.endedAt ?? w.startedAt), weekStart)),
+    ),
+  );
+  let streak = 0;
+  let cursor = startOfWeekFor(new Date(), weekStart);
+  if (!trained.has(toDateKey(cursor))) cursor = addCalendarDays(cursor, -7);
+  while (trained.has(toDateKey(cursor))) {
+    streak++;
+    cursor = addCalendarDays(cursor, -7);
+  }
+  return streak;
 }
 
 export interface VolumePoint {
@@ -88,9 +109,10 @@ export interface VolumePoint {
 }
 
 export function weeklyVolumeSeries(userId: string, weeks = 8): VolumePoint[] {
+  const weekStart = weekStartForUser(userId);
   const out: VolumePoint[] = [];
   for (let i = weeks - 1; i >= 0; i--) {
-    const { start, end } = weekBounds(-i);
+    const { start, end } = weekBounds(-i, weekStart);
     const s = statsForRange(userId, start, end);
     out.push({
       label: start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
@@ -127,13 +149,18 @@ export function monthlySeries(userId: string, months = 6) {
 }
 
 export function weekdayFrequency(userId: string): { day: string; workouts: number }[] {
-  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const weekStart = weekStartForUser(userId);
+  const start = weekStart === 'sunday' ? 0 : 1;
+  const base = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const counts = new Array(7).fill(0);
   completedWorkouts(userId).forEach((w) => {
     const d = new Date(w.endedAt ?? w.startedAt);
-    counts[(d.getDay() + 6) % 7]++;
+    counts[(d.getDay() - start + 7) % 7]++;
   });
-  return days.map((day, i) => ({ day, workouts: counts[i] }));
+  return Array.from({ length: 7 }, (_, i) => ({
+    day: base[(start + i) % 7],
+    workouts: counts[i],
+  }));
 }
 
 export function muscleDistribution(userId: string): { group: MuscleGroup; sets: number }[] {

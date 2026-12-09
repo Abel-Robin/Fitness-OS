@@ -16,7 +16,11 @@ export function randomBytes(len: number): Uint8Array {
   return crypto.getRandomValues(new Uint8Array(len));
 }
 
-async function pbkdf2(secret: string, salt: Uint8Array, iterations: number): Promise<string> {
+export async function pbkdf2(
+  secret: string,
+  salt: Uint8Array,
+  iterations: number,
+): Promise<string> {
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, [
     'deriveBits',
   ]);
@@ -45,6 +49,13 @@ export async function verifySecret(
   secret: string,
   stored: { iterations: number; salt: string; hash: string },
 ): Promise<boolean> {
+  if (
+    !Number.isFinite(stored.iterations) ||
+    stored.iterations < 10_000 ||
+    stored.iterations > 10_000_000
+  ) {
+    return false;
+  }
   const salt = fromB64(stored.salt);
   const hash = await pbkdf2(secret, salt, stored.iterations);
   return timingSafeEqual(hash, stored.hash);

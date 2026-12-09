@@ -103,3 +103,65 @@
     text-wrap: balance;
   }
 }
+
+/* Printable session sheet: hides all app chrome under print media. */
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-sheet,
+  .print-sheet * {
+    visibility: visible;
+  }
+  .print-sheet {
+    display: block;
+    position: absolute;
+    inset: 0;
+    padding: 16mm;
+    background: #ffffff;
+    color: #111111;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+  }
+  .print-sheet h1 {
+    font-size: 20pt;
+    margin: 0 0 4mm;
+    color: #111111;
+  }
+  .print-sheet .print-meta {
+    font-size: 9pt;
+    color: #444444;
+    margin: 0 0 6mm;
+  }
+  .print-sheet table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+  }
+  .print-sheet th,
+  .print-sheet td {
+    border-bottom: 0.4pt solid #bbbbbb;
+    padding: 1.6mm 2mm;
+    text-align: left;
+    color: #111111;
+  }
+  .print-sheet th {
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #555555;
+  }
+  .print-sheet td.blank {
+    min-width: 18mm;
+  }
+  .print-sheet tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  @page {
+    margin: 10mm;
+  }
+}

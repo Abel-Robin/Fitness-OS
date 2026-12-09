@@ -24,6 +24,15 @@ import { Field, Input, SegmentedControl, Select, Switch, Textarea } from '@/comp
 import { Modal } from '@/components/ui/Modal';
 import { CloudCard } from '@/components/settings/CloudCard';
 import {
+  BodyweightCard,
+  CuesDigestCard,
+  EquipmentCard,
+  LocaleCard,
+  PainFlagsCard,
+  TransferCard,
+  purgePhotosForAccount,
+} from '@/components/settings/PreferencesCards';
+import {
   AuthError,
   changeEmail,
   changePassword,
@@ -377,6 +386,10 @@ export default function SettingsPage() {
 
       {tab === 'workouts' && (
         <div className="grid gap-4 lg:grid-cols-2">
+          <LocaleCard userId={user.id} settings={settings} onToast={toast} />
+          <EquipmentCard userId={user.id} onToast={toast} />
+          <BodyweightCard userId={user.id} unit={settings.unit} />
+          <PainFlagsCard userId={user.id} onToast={toast} />
           <Card className="p-4 sm:p-5">
             <SectionHeader title="Units & logging" subtitle="Applies across the entire app" />
             <div className="space-y-4">
@@ -607,52 +620,55 @@ export default function SettingsPage() {
       )}
 
       {tab === 'notifications' && (
-        <Card className="max-w-2xl p-4 sm:p-5">
-          <SectionHeader
-            title="Notifications"
-            subtitle="Choose what reaches your notification centre"
-          />
-          <div className="divide-y divide-white/[0.05]">
-            {[
-              {
-                key: 'workoutReminders' as const,
-                label: 'Session summaries',
-                description: 'Volume, sets and XP after each workout.',
-              },
-              {
-                key: 'prAlerts' as const,
-                label: 'Personal records',
-                description: 'When you beat a previous best.',
-              },
-              {
-                key: 'friendActivity' as const,
-                label: 'Friend activity',
-                description: 'Friend requests and account updates.',
-              },
-              {
-                key: 'likesAndComments' as const,
-                label: 'Likes and comments',
-                description: 'Engagement on your shared sessions.',
-              },
-            ].map((row) => (
-              <Switch
-                key={row.key}
-                label={row.label}
-                description={row.description}
-                checked={settings.notifications[row.key]}
-                onChange={(v) =>
-                  updateSettings(user.id, {
-                    notifications: { ...settings.notifications, [row.key]: v },
-                  })
-                }
-              />
-            ))}
-          </div>
-          <p className="mt-2 text-[11px] text-ink-500">
-            Disabling a category stops new notifications of that type. Existing ones stay until
-            read.
-          </p>
-        </Card>
+        <div className="grid max-w-4xl gap-4 lg:grid-cols-2">
+          <CuesDigestCard userId={user.id} settings={settings} onToast={toast} />
+          <Card className="p-4 sm:p-5">
+            <SectionHeader
+              title="Notifications"
+              subtitle="Choose what reaches your notification centre"
+            />
+            <div className="divide-y divide-white/[0.05]">
+              {[
+                {
+                  key: 'workoutReminders' as const,
+                  label: 'Session summaries',
+                  description: 'Volume, sets and XP after each workout.',
+                },
+                {
+                  key: 'prAlerts' as const,
+                  label: 'Personal records',
+                  description: 'When you beat a previous best.',
+                },
+                {
+                  key: 'friendActivity' as const,
+                  label: 'Friend activity',
+                  description: 'Friend requests and account updates.',
+                },
+                {
+                  key: 'likesAndComments' as const,
+                  label: 'Likes and comments',
+                  description: 'Engagement on your shared sessions.',
+                },
+              ].map((row) => (
+                <Switch
+                  key={row.key}
+                  label={row.label}
+                  description={row.description}
+                  checked={settings.notifications[row.key]}
+                  onChange={(v) =>
+                    updateSettings(user.id, {
+                      notifications: { ...settings.notifications, [row.key]: v },
+                    })
+                  }
+                />
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] text-ink-500">
+              Disabling a category stops new notifications of that type. Existing ones stay until
+              read.
+            </p>
+          </Card>
+        </div>
       )}
 
       {tab === 'sessions' && (
@@ -723,7 +739,9 @@ export default function SettingsPage() {
       )}
 
       {tab === 'danger' && (
-        <div className="max-w-2xl space-y-4">
+        <div className="max-w-3xl space-y-4">
+          <TransferCard userId={user.id} onToast={toast} />
+
           <Card className="p-4 sm:p-5">
             <SectionHeader
               title="Export your data"
@@ -864,6 +882,7 @@ export default function SettingsPage() {
                   const ok = await verifySecret(deletePassword, cred.password);
                   if (!ok) throw new AuthError('Password is incorrect.');
                   accountDeletion(user.id, true);
+                  await purgePhotosForAccount(user.id);
                   endSession();
                   navigate('/login', { replace: true });
                   toast('Account deleted', 'info');

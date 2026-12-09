@@ -22,6 +22,9 @@ import {
 import { notify } from './notifications';
 import { awardXp, evaluateAchievements, syncChallenges, syncGoals } from './gamification';
 import { settingsFor } from './settings';
+import { parseTagInput } from '../search';
+import { copySetPrescription } from '../prescriptions';
+import type { IntervalResult, WorkoutMode } from '../types';
 
 const inFlight = new Set<string>();
 
@@ -50,6 +53,7 @@ function workoutExerciseFrom(
   muscleGroup: MuscleGroup,
   sets: number,
   reps: number,
+  prescription?: { tempo?: string; targetRpe?: number },
 ): WorkoutExercise {
   return {
     id: uid('wex'),
@@ -57,7 +61,11 @@ function workoutExerciseFrom(
     name,
     muscleGroup,
     notes: '',
-    sets: Array.from({ length: Math.max(1, sets) }, (_, i) => blankSet(i, reps)),
+    sets: Array.from({ length: Math.max(1, sets) }, (_, i) => ({
+      ...blankSet(i, reps),
+      ...(prescription?.tempo ? { tempo: prescription.tempo } : {}),
+      ...(typeof prescription?.targetRpe === 'number' ? { targetRpe: prescription.targetRpe } : {}),
+    })),
   };
 }
 
@@ -85,6 +93,10 @@ export function startWorkout(userId: string, opts: StartOptions = {}): Workout {
         re.muscleGroup,
         re.targetSets,
         Math.round((re.targetRepsMin + re.targetRepsMax) / 2),
+        {
+          ...(re.tempo ? { tempo: re.tempo } : {}),
+          ...(typeof re.targetRpe === 'number' ? { targetRpe: re.targetRpe } : {}),
+        },
       ),
     );
   } else if (opts.exercises?.length) {
@@ -113,6 +125,9 @@ export function startWorkout(userId: string, opts: StartOptions = {}): Workout {
     scheduleId: opts.scheduleId ?? null,
     exercises,
     summary: null,
+    tags: [],
+    mode: 'standard',
+    interval: null,
     createdAt: nowISO(),
   };
   write((d) => d.workouts.push(workout));
@@ -586,14 +601,17 @@ export function repeatWorkout(userId: string, workoutId: string): Workout {
       name: ex.name,
       muscleGroup: ex.muscleGroup,
       notes: ex.notes,
+      ...(ex.supersetId ? { supersetId: ex.supersetId } : {}),
+      ...(typeof ex.supersetRestSec === 'number' ? { supersetRestSec: ex.supersetRestSec } : {}),
       sets: ex.sets.map((s) => ({
         id: uid('set'),
-        weight: s.weight,
-        reps: s.reps,
+        ...copySetPrescription(s),
         completed: false,
-        type: s.type,
       })),
     })),
+    tags: [...(source.tags ?? [])],
+    mode: source.mode ?? 'standard',
+    interval: null,
     summary: null,
     createdAt: nowISO(),
   };
@@ -618,6 +636,75 @@ export function workoutSearch(
     if (opts.to && day > opts.to) return false;
     if (opts.routineId && w.routineId !== opts.routineId) return false;
     return true;
+  });
+}
+
+/* ----------------------- Prescriptions, tags, modes ----------------------- */
+
+/** Replace a session's tags, normalised and de-duplicated. */
+export function setWorkoutTags(workoutId: string, raw: string | string[]) {
+  const tags = Array.isArray(raw) ? parseTagInput(raw.join(',')) : parseTagInput(raw);
+  return mutate(workoutId, (w) => {
+    w.tags = tags;
+  });
+}
+
+/** Set a summary-level mode; AMRAP/EMOM results are stored separately. */
+export function setWorkoutMode(workoutId: string, mode: WorkoutMode) {
+  return mutate(workoutId, (w) => {
+    w.mode = mode;
+  });
+}
+
+export function recordIntervalResult(workoutId: string, result: IntervalResult) {
+  return mutate(workoutId, (w) => {
+    w.interval = result;
+  });
+}
+
+/** Group 2–4 exercises into a superset with one shared rest period. */
+export function groupSuperset(workoutId: string, workoutExerciseIds: string[], restSec?: number) {
+  if (workoutExerciseIds.length < 2 || workoutExerciseIds.length > 4) {
+    throw new Error('A superset needs 2 to 4 exercises.');
+  }
+  const supersetId = uid('ss');
+  return mutate(workoutId, (w) => {
+    workoutExerciseIds.forEach((id) => {
+      const ex = w.exercises.find((e) => e.id === id);
+      if (!ex) return;
+      ex.supersetId = supersetId;
+      if (typeof restSec === 'number') ex.supersetRestSec = restSec;
+    });
+  });
+}
+
+export function ungroupSuperset(workoutId: string, supersetId: string) {
+  return mutate(workoutId, (w) => {
+    w.exercises.forEach((ex) => {
+      if (ex.supersetId !== supersetId) return;
+      delete ex.supersetId;
+      delete ex.supersetRestSec;
+    });
+  });
+}
+
+/**
+ * Swap an exercise after part of the session. Logged sets stay on the row and
+ * PR attribution follows the performed exercise (`exerciseId`), never the
+ * original.
+ */
+export function substituteExercise(
+  workoutId: string,
+  workoutExerciseId: string,
+  replacement: Exercise,
+) {
+  return mutate(workoutId, (w) => {
+    const ex = w.exercises.find((e) => e.id === workoutExerciseId);
+    if (!ex || w.status === 'completed') return;
+    ex.substitutedFor = ex.substitutedFor ?? ex.exerciseId;
+    ex.exerciseId = replacement.id;
+    ex.name = replacement.name;
+    ex.muscleGroup = replacement.muscleGroup;
   });
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarCheck, Check, Pencil, Plus, Target, Trash2, TrendingUp } from 'lucide-react';
 import { useApp } from '@/app/AppContext';
+import { ProjectionLine } from '@/components/goals/ProjectionLine';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Badge, Card, EmptyState, Progress, StatCard } from '@/components/ui/Card';
 import { Field, Input, Select } from '@/components/ui/Input';
@@ -194,6 +195,7 @@ export default function GoalsPage() {
                           {Math.round(percent)}%
                         </span>
                       </div>
+                      <ProjectionLine goal={goal} />
                     </div>
                   </Card>
                 );

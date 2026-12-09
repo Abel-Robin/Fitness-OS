@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CalendarDays,
   ChevronRight,
@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge, Card, EmptyState, StatCard } from '@/components/ui/Card';
 import { Input, Select } from '@/components/ui/Input';
 import { historyFor, repeatWorkout, workoutSearch } from '@/lib/data/workouts';
+import { searchHistoryFor } from '@/lib/data/insights';
 import {
   completedSets,
   totalVolume,
@@ -29,6 +30,8 @@ import { formatDuration, formatVolume, prettyDate, toDateKey } from '@/lib/utils
 export default function HistoryPage() {
   const { user, settings, toast } = useApp();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const exerciseFilter = params.get('exercise') ?? '';
   const [query, setQuery] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -37,9 +40,15 @@ export default function HistoryPage() {
 
   const all = historyFor(user.id);
   const rows = useMemo(
-    () => workoutSearch(user.id, { query, from, to }),
+    () => {
+      const base = workoutSearch(user.id, { query, from, to });
+      if (!exerciseFilter) return base;
+      return searchHistoryFor(user.id, { exerciseId: exerciseFilter }).filter((w) =>
+        base.some((b) => b.id === w.id),
+      );
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [query, from, to, user.id],
+    [query, from, to, user.id, exerciseFilter],
   );
 
   const totals = {
@@ -132,6 +141,15 @@ export default function HistoryPage() {
         )}
         <p className="mt-2 px-1 text-[11px] text-ink-500">
           Showing {rows.length} of {all.length} sessions
+          {exerciseFilter && (
+            <button
+              type="button"
+              className="ml-2 text-lime-300 underline-offset-2 hover:underline"
+              onClick={() => setParams({})}
+            >
+              Clear exercise filter
+            </button>
+          )}
         </p>
       </Card>
 

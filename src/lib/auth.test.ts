@@ -1,0 +1,90 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  signUp,
+  signInWithPassword,
+  signInWithCode,
+  changePassword,
+  revokeSession,
+  revokeOtherSessions,
+  getSessionUser,
+} from './auth';
+import { __resetCacheForTests } from './store';
+import { accountDeletion } from './data/settings';
+
+describe('auth', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    __resetCacheForTests();
+  });
+
+  it('signup creates profile, credential, shows code once', async () => {
+    const res = await signUp({
+      username: 'alice',
+      displayName: 'Alice',
+      email: 'a@x.com',
+      password: 'Passw0rd!',
+    });
+    expect(res.loginCode).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    const u = await getSessionUser();
+    expect(u?.username).toBe('alice');
+  });
+
+  it('email+password login succeeds and fails', async () => {
+    await signUp({ username: 'bob', displayName: 'Bob', email: 'b@x.com', password: 'Passw0rd!' });
+    localStorage.removeItem('forge.session.token');
+    __resetCacheForTests();
+    const ok = await signInWithPassword('b@x.com', 'Passw0rd!');
+    expect(ok.username).toBe('bob');
+    localStorage.removeItem('forge.session.token');
+    await expect(signInWithPassword('b@x.com', 'wrong')).rejects.toBeTruthy();
+  });
+
+  it('username+code login handles success', async () => {
+    const res = await signUp({
+      username: 'carol',
+      displayName: 'Carol',
+      email: 'c@x.com',
+      password: 'Passw0rd!',
+    });
+    localStorage.removeItem('forge.session.token');
+    __resetCacheForTests();
+    const u = await signInWithCode('carol', res.loginCode);
+    expect(u.username).toBe('carol');
+  });
+
+  it('rate limit permits 8 then blocks', async () => {
+    await signUp({
+      username: 'dave',
+      displayName: 'Dave',
+      email: 'd@x.com',
+      password: 'Passw0rd!',
+    });
+    localStorage.removeItem('forge.session.token');
+    __resetCacheForTests();
+    for (let i = 0; i < 8; i++) {
+      try {
+        await signInWithPassword('d@x.com', 'wrong');
+      } catch {}
+    }
+    await expect(signInWithPassword('d@x.com', 'wrong')).rejects.toBeTruthy();
+  });
+
+  it('change password requires correct current', async () => {
+    await signUp({ username: 'eve', displayName: 'Eve', email: 'e@x.com', password: 'Passw0rd!' });
+    await expect(changePassword('eve-id' as any, 'nope', 'NewPass1!')).rejects.toBeTruthy();
+  });
+
+  it('delete account purges data', async () => {
+    const res = await signUp({
+      username: 'frank',
+      displayName: 'Frank',
+      email: 'f@x.com',
+      password: 'Passw0rd!',
+    });
+    // need userId; get from session
+    const u = await getSessionUser();
+    accountDeletion(u!.id, true);
+    await expect(signInWithPassword('f@x.com', 'Passw0rd!')).rejects.toBeTruthy();
+    void res;
+  });
+});

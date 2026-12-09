@@ -25,6 +25,8 @@ import {
   workoutDurationSec,
 } from '@/lib/data/analytics';
 import { formatDuration, formatVolume, formatWeight } from '@/lib/utils';
+import { VolumeSection } from '@/components/analytics/VolumeSection';
+import { StandardsSection } from '@/components/analytics/StandardsSection';
 
 export default function AnalyticsPage() {
   const { user, settings } = useApp();
@@ -131,6 +133,8 @@ export default function AnalyticsPage() {
         />
       </div>
 
+      <VolumeSection userId={user.id} weekLabel="current week" />
+
       <div className="grid gap-4 lg:grid-cols-3">
         <ChartFrame
           title="Training volume"
@@ -191,6 +195,8 @@ export default function AnalyticsPage() {
           )}
         </div>
       </Card>
+
+      <StandardsSection userId={user.id} unit={settings.unit} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-4 sm:p-5">

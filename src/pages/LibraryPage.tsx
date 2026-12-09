@@ -17,6 +17,8 @@ import { Badge, Card, EmptyState } from '@/components/ui/Card';
 import { Field, Input, Select, Textarea } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { allExercises, searchExercises } from '@/lib/data/exercises';
+import { activeEquipmentProfile, activeEquipmentTags } from '@/lib/data/settings';
+import { exerciseAvailable } from '@/lib/equipment';
 import { createCustomExercise, deleteCustomExercise } from '@/lib/data/customExercises';
 import { activeWorkout, addExercise, bestPr, startWorkout } from '@/lib/data/workouts';
 import { lastPerformance } from '@/lib/data/analytics';
@@ -38,6 +40,7 @@ export default function LibraryPage() {
   const [equipment, setEquipment] = useState('All');
   const [difficulty, setDifficulty] = useState('All');
   const [customOnly, setCustomOnly] = useState(false);
+  const [onlyMine, setOnlyMine] = useState(false);
   const [detail, setDetail] = useState<Exercise | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState({
@@ -50,11 +53,13 @@ export default function LibraryPage() {
   if (!user) return null;
 
   const all = allExercises(user.id);
-  const results = useMemo(
-    () => searchExercises(user.id, { query, group, equipment, difficulty, customOnly }),
+  const profile = activeEquipmentProfile(user.id);
+  const equipmentTags = activeEquipmentTags(user.id);
+  const results = useMemo(() => {
+    const found = searchExercises(user.id, { query, group, equipment, difficulty, customOnly });
+    return onlyMine ? found.filter((ex) => exerciseAvailable(ex, equipmentTags)) : found;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [query, group, equipment, difficulty, customOnly, user.id],
-  );
+  }, [query, group, equipment, difficulty, customOnly, onlyMine, user.id]);
 
   const active = activeWorkout(user.id);
   const customCount = all.filter((e) => e.isCustom && e.ownerId === user.id).length;
@@ -145,6 +150,20 @@ export default function LibraryPage() {
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setOnlyMine((v) => !v)}
+            aria-pressed={onlyMine}
+            title={profile ? `Filter for ${profile.name}` : 'No equipment profile active'}
+            className={cn(
+              'ml-auto shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors',
+              onlyMine
+                ? 'border-lime-400/50 bg-lime-400/12 text-lime-300'
+                : 'border-white/[0.07] text-ink-300 hover:text-white',
+            )}
+          >
+            My equipment
+          </button>
           <button
             type="button"
             onClick={() => setCustomOnly((v) => !v)}

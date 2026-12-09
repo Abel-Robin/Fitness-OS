@@ -1,5 +1,11 @@
 node_modules
 dist
+coverage
+artifacts
+test-results
+playwright-report
+supabase/.temp
+**/*.sql
 package-lock.json
 .logs
 supabase/**

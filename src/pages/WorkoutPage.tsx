@@ -53,6 +53,18 @@ import { lastPerformance, workoutVolume, completedSets } from '@/lib/data/analyt
 import { routinesFor } from '@/lib/data/routines';
 import { cn, formatClock, formatVolume, formatWeight, timeAgo } from '@/lib/utils';
 import type { Routine, WorkoutExercise } from '@/lib/types';
+import {
+  IntervalPanel,
+  PrescriptionPanel,
+  SubstituteModal,
+  SupersetModal,
+  SupersetPosition,
+  VoiceLogModal,
+} from '@/components/workout/SessionTools';
+import { createRestNotifier, createWakeLockController } from '@/lib/wakeLock';
+import { printSheetModel } from '@/lib/printSheet';
+import { Mic, Printer } from 'lucide-react';
+import { formatDateIntl } from '@/lib/week';
 
 interface RestState {
   endsAt: number;
@@ -74,7 +86,8 @@ function readRest(id: string): RestState | null {
   }
 }
 
-function beep() {
+function beep(sound = true, haptics = true) {
+  if (!sound && !haptics) return;
   try {
     const Ctx =
       window.AudioContext ||
@@ -89,7 +102,7 @@ function beep() {
     gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
     osc.start();
     osc.stop(ctx.currentTime + 0.35);
-    navigator.vibrate?.(120);
+    if (haptics) navigator.vibrate?.(120);
   } catch {
     /* audio is optional */
   }
@@ -108,7 +121,14 @@ export default function WorkoutPage() {
   const [notesFor, setNotesFor] = useState<string | null>(null);
   const [rest, setRest] = useState<RestState | null>(null);
   const [nameDraft, setNameDraft] = useState('');
+  const [supersetOpen, setSupersetOpen] = useState(false);
+  const [toolsFor, setToolsFor] = useState<WorkoutExercise | null>(null);
+  const [voiceFor, setVoiceFor] = useState<WorkoutExercise | null>(null);
   const lastBeeped = useRef<number>(0);
+  const notifier = useMemo(
+    () => createRestNotifier(typeof Notification !== 'undefined' ? Notification : undefined),
+    [],
+  );
 
   const workout = user ? activeWorkout(user.id) : null;
   const routines = useMemo(() => (user ? routinesFor(user.id) : []), [user]);
@@ -128,13 +148,34 @@ export default function WorkoutPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workout?.id]);
 
+  // Optional screen wake lock, re-acquired on visibility change and released on end.
+  useEffect(() => {
+    if (!workout || !settings.wakeLock) return;
+    const controller = createWakeLockController(navigator as never);
+    void controller.start();
+    const onVisibility = () => void controller.onVisibilityChange(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      void controller.stop();
+    };
+  }, [workout?.id, settings.wakeLock]);
+
   // Rest countdown completion.
   useEffect(() => {
     if (!rest || !workout) return;
     const remaining = Math.round((rest.endsAt - Date.now()) / 1000);
     if (remaining <= 0 && lastBeeped.current !== rest.endsAt) {
       lastBeeped.current = rest.endsAt;
-      beep();
+      beep(settings.cues.sound, settings.cues.haptics);
+      if (settings.restNotification) {
+        notifier.notifyOnce(
+          `rest:${workout.id}:${rest.endsAt}`,
+          'Rest complete',
+          'Next set is ready.',
+          document.hidden,
+        );
+      }
       toast('Rest complete — next set ready.', 'info');
       localStorage.removeItem(restKey(workout.id));
       setRest(null);
@@ -142,6 +183,24 @@ export default function WorkoutPage() {
   }, [tick, rest, workout, toast]);
 
   if (!user) return null;
+
+  // Lives outside the "session in progress" branch: finishing a session clears
+  // the active workout, and the summary must still be shown after that.
+  const completionModal = (
+    <CompletionModal
+      result={completion}
+      unit={settings.unit}
+      onClose={() => {
+        setCompletion(null);
+        navigate('/dashboard');
+      }}
+      onViewHistory={() => {
+        const id = completion?.workout.id;
+        setCompletion(null);
+        if (id) navigate(`/history/${id}`);
+      }}
+    />
+  );
 
   if (!workout) {
     return (
@@ -222,6 +281,7 @@ export default function WorkoutPage() {
             </div>
           </div>
         )}
+        {completionModal}
       </div>
     );
   }
@@ -231,6 +291,7 @@ export default function WorkoutPage() {
   const totalSets = workout.exercises.reduce((a, e) => a + e.sets.length, 0);
   const paused = workout.status === 'paused';
   const seconds = elapsedSeconds(workout);
+  const sheet = printSheetModel(workout, formatDateIntl(new Date(), settings.dateFormat));
 
   function startRest(secondsToRest: number, label: string) {
     if (!workout) return;
@@ -330,6 +391,15 @@ export default function WorkoutPage() {
             >
               Discard
             </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={Printer}
+              onClick={() => window.print()}
+              aria-label="Print workout sheet"
+            >
+              Print
+            </Button>
             <Button size="sm" icon={Flag} onClick={() => setFinishOpen(true)}>
               Finish
             </Button>
@@ -393,6 +463,8 @@ export default function WorkoutPage() {
         </div>
       )}
 
+      <IntervalPanel workout={workout} tick={tick} onToast={toast} />
+
       {paused && (
         <div className="rounded-xl border border-ember/25 bg-ember/[0.07] px-4 py-3 text-xs text-ember">
           Session paused. Timer and set logging are locked until you resume.
@@ -426,6 +498,8 @@ export default function WorkoutPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-semibold text-white">{ex.name}</h3>
                       <Badge>{ex.muscleGroup}</Badge>
+                      <SupersetPosition workout={workout} exercise={ex} />
+                      {ex.substitutedFor && <Badge tone="violet">Substituted</Badge>}
                     </div>
                     <p className="mt-0.5 text-[11px] text-ink-400">
                       {last
@@ -464,6 +538,30 @@ export default function WorkoutPage() {
                         }}
                       >
                         <StickyNote className="h-4 w-4" /> Exercise notes
+                      </DropdownItem>
+                      <DropdownItem
+                        onClick={() => {
+                          setToolsFor(ex);
+                          setMenuFor(null);
+                        }}
+                      >
+                        <Gauge className="h-4 w-4" /> Substitute or flag pain
+                      </DropdownItem>
+                      <DropdownItem
+                        onClick={() => {
+                          setVoiceFor(ex);
+                          setMenuFor(null);
+                        }}
+                      >
+                        <Mic className="h-4 w-4" /> Voice log set
+                      </DropdownItem>
+                      <DropdownItem
+                        onClick={() => {
+                          setSupersetOpen(true);
+                          setMenuFor(null);
+                        }}
+                      >
+                        <Layers className="h-4 w-4" /> Group superset
                       </DropdownItem>
                       <DropdownItem
                         danger
@@ -628,6 +726,8 @@ export default function WorkoutPage() {
                     </Button>
                   </div>
 
+                  <PrescriptionPanel workoutId={workout.id} exercise={ex} />
+
                   {(notesFor === ex.id || ex.notes) && (
                     <div className="mt-3">
                       <Textarea
@@ -789,19 +889,76 @@ export default function WorkoutPage() {
         </p>
       </Modal>
 
-      <CompletionModal
-        result={completion}
-        unit={settings.unit}
-        onClose={() => {
-          setCompletion(null);
-          navigate('/dashboard');
-        }}
-        onViewHistory={() => {
-          const id = completion?.workout.id;
-          setCompletion(null);
-          if (id) navigate(`/history/${id}`);
+      <SupersetModal
+        open={supersetOpen}
+        onClose={() => setSupersetOpen(false)}
+        workout={workout}
+        onDone={() => toast('Superset grouped — rest fires after the round')}
+      />
+
+      <SubstituteModal
+        open={Boolean(toolsFor)}
+        onClose={() => setToolsFor(null)}
+        workout={workout}
+        exercise={toolsFor}
+        onDone={() => undefined}
+        onToast={toast}
+      />
+
+      <VoiceLogModal
+        open={Boolean(voiceFor)}
+        onClose={() => setVoiceFor(null)}
+        exercise={voiceFor}
+        onApply={(values) => {
+          if (!voiceFor) return;
+          const target =
+            voiceFor.sets.find((set) => !set.completed) ?? voiceFor.sets[voiceFor.sets.length - 1];
+          if (!target) return;
+          updateSet(workout.id, voiceFor.id, target.id, {
+            weight: values.weight,
+            reps: values.reps,
+            ...(values.rpe !== undefined ? { rpe: values.rpe } : {}),
+          });
+          toast('Voice entry applied to the next set');
         }}
       />
+
+      <div className="print-sheet" aria-hidden>
+        <h1>{sheet.title}</h1>
+        <p className="print-meta">
+          {sheet.date} · {sheet.mode} · {sheet.totalSets} prescribed sets
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Exercise</th>
+              <th>Set</th>
+              <th>Target reps</th>
+              <th>Tempo</th>
+              <th>Target RPE</th>
+              <th>Reps</th>
+              <th>Weight</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sheet.exercises.flatMap((exercise) =>
+              exercise.rows.map((row) => (
+                <tr key={`${exercise.name}-${row.setNumber}`}>
+                  <td>{row.setNumber === 1 ? exercise.name : ''}</td>
+                  <td>{row.setNumber}</td>
+                  <td>{row.targetReps}</td>
+                  <td>{row.tempo}</td>
+                  <td>{row.targetRpe}</td>
+                  <td className="blank" />
+                  <td className="blank" />
+                </tr>
+              )),
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {completionModal}
     </div>
   );
 }

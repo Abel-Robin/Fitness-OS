@@ -1,0 +1,35 @@
+Coverage thresholds: statements 80, branches 70 (vitest.config.ts)
+Command: npm run test:coverage  (captured in verify.log)
+Test files: 13   Tests: 79 passed
+
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   88.81 |     85.6 |   94.13 |   88.81 |
+ lib               |   72.77 |    70.42 |   84.61 |   72.77 |
+  auth.ts          |    56.3 |    54.21 |   59.25 |    56.3 | ...08-511,514-521
+  crypto.ts        |   97.84 |    78.26 |     100 |   97.84 | 57-58
+  mailer.ts        |     100 |       80 |     100 |     100 | 37
+  passwordReset.ts |   98.46 |     87.5 |     100 |   98.46 | 23
+  store.ts         |   79.04 |    86.11 |   94.73 |   79.04 | ...68-169,254-258
+  utils.ts         |   85.81 |     73.8 |   92.85 |   85.81 | ...,85-93,168-175
+ lib/backend       |    94.3 |    78.07 |   97.14 |    94.3 |
+  index.ts         |     100 |      100 |     100 |     100 |
+  merge.ts         |   87.16 |    70.14 |   85.71 |   87.16 | ...24-128,199-202
+  supabase.ts      |   97.91 |     82.2 |     100 |   97.91 | ...40-241,285-286
+  types.ts         |       0 |        0 |       0 |       0 | (type-only)
+ lib/data          |   95.53 |    91.54 |   99.31 |   95.53 |
+  analytics.ts     |   82.01 |     86.2 |     100 |   82.01 | ...61-262,271-273
+  community.ts     |   99.39 |    95.76 |     100 |   99.39 | 207-208
+  customExercises  |     100 |      100 |     100 |     100 |
+  exercises.ts     |     100 |      100 |     100 |     100 |
+  gamification.ts  |   89.61 |    79.41 |   95.83 |   89.61 | ...35,337-344,346
+  notifications.ts |     100 |      100 |     100 |     100 |
+  onboarding.ts    |     100 |     87.5 |     100 |     100 | 101
+  privacy.ts       |     100 |      100 |     100 |     100 |
+  routines.ts      |     100 |    98.43 |     100 |     100 | 100
+  settings.ts      |   96.05 |    82.75 |     100 |   96.05 | 33-35
+  workouts.ts      |     100 |    92.82 |     100 |     100 | ...81,562,616-617
+-------------------|---------|----------|---------|---------|-------------------
+
+Note: src/lib/types.ts is a type-only module and contributes no executable lines.

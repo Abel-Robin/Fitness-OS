@@ -68,6 +68,9 @@ export interface Profile {
   bestStreak: number;
   totalWorkouts: number;
   weeklyGoal: number;
+  sessionsRevokedAt?: number;
+  updatedAt?: string;
+  deletedAt?: string | null;
   createdAt: string;
   lastWorkoutAt: string | null;
   privacy: {
@@ -76,7 +79,6 @@ export interface Profile {
     showWorkouts: boolean;
   };
   banned?: boolean;
-  deletedAt?: string | null;
 }
 
 export interface Credential {
@@ -101,6 +103,7 @@ export interface Session {
   lastSeenAt: string;
   expiresAt: string;
   device: string;
+  issuedAt?: string;
 }
 
 export interface WorkoutSet {
@@ -108,6 +111,12 @@ export interface WorkoutSet {
   weight: number;
   reps: number;
   rpe?: number;
+  /** Optional four-digit tempo: eccentric-pause-concentric-pause, e.g. "3010". */
+  tempo?: string;
+  /** Prescribed effort, kept separate from the achieved `rpe`. */
+  targetRpe?: number;
+  /** Per-set rest override in seconds. 0 is a real override, not "unset". */
+  restSec?: number;
   completed: boolean;
   type: 'normal' | 'warmup' | 'drop';
 }
@@ -119,6 +128,19 @@ export interface WorkoutExercise {
   muscleGroup: MuscleGroup;
   notes: string;
   sets: WorkoutSet[];
+  /** Groups 2–4 exercises; rest fires after the last exercise of the round. */
+  supersetId?: string;
+  supersetRestSec?: number;
+  /** Original exercise when this row was swapped in after a pain flag. */
+  substitutedFor?: ID;
+}
+
+export type WorkoutMode = 'standard' | 'emom' | 'amrap';
+
+export interface IntervalResult {
+  rounds: number;
+  partialReps: number;
+  capSec: number;
 }
 
 export type WorkoutStatus = 'active' | 'paused' | 'completed';
@@ -137,6 +159,10 @@ export interface Workout {
   scheduleId: ID | null;
   exercises: WorkoutExercise[];
   summary: WorkoutSummary | null;
+  /** Free-form session tags, stored as a set union when documents merge. */
+  tags?: string[];
+  mode?: WorkoutMode;
+  interval?: IntervalResult | null;
   createdAt: string;
 }
 
@@ -162,6 +188,8 @@ export interface RoutineExercise {
   targetRepsMax: number;
   restSec: number;
   notes: string;
+  tempo?: string;
+  targetRpe?: number;
 }
 
 export interface Routine {
@@ -185,6 +213,8 @@ export interface ScheduledWorkout {
   date: string; // YYYY-MM-DD
   status: ScheduleStatus;
   workoutId: ID | null;
+  programId?: ID;
+  programWeek?: number;
   createdAt: string;
 }
 
@@ -356,6 +386,10 @@ export interface Notification {
   createdAt: string;
 }
 
+export type WeekStart = 'monday' | 'sunday';
+export type TimeFormat = '12' | '24';
+export type DateFormat = 'iso' | 'mdy' | 'dmy';
+
 export interface UserSettings {
   userId: ID;
   unit: WeightUnit;
@@ -364,6 +398,14 @@ export interface UserSettings {
   autoRestTimer: boolean;
   showRpe: boolean;
   rpeEnabled: boolean;
+  weekStart: WeekStart;
+  timeFormat: TimeFormat;
+  dateFormat: DateFormat;
+  equipmentProfileId: ID;
+  cues: { sound: boolean; haptics: boolean };
+  digest: { enabled: boolean; muted: NotificationType[] };
+  wakeLock: boolean;
+  restNotification: boolean;
   notifications: {
     workoutReminders: boolean;
     prAlerts: boolean;
@@ -374,6 +416,71 @@ export interface UserSettings {
     defaultPostVisibility: 'public' | 'friends' | 'private';
     shareWorkoutsByDefault: boolean;
   };
+  updatedAt: string;
+}
+
+export interface EquipmentProfile {
+  id: ID;
+  name: string;
+  preset: 'commercial' | 'home' | 'hotel' | 'custom';
+  tags: Equipment[];
+  userId?: ID;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PainSeverity = 'mild' | 'moderate' | 'severe';
+
+export interface PainFlag {
+  id: ID;
+  userId: ID;
+  exerciseId: ID;
+  severity: PainSeverity;
+  createdAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  /** Severe flags stay active after expiry until the user clears them explicitly. */
+  clearedAt: string | null;
+  updatedAt: string;
+}
+
+export type ProgressionRule =
+  | { kind: 'linear_percent'; percent: number }
+  | { kind: 'linear_absolute'; incrementKg: number }
+  | { kind: 'add_reps_then_load'; maxReps: number; incrementKg: number }
+  | { kind: 'percent_wave'; percent: number }
+  | { kind: 'rpe_target'; startRpe: number; step: number };
+
+export interface ProgramWeek {
+  week: number;
+  loadMultiplier: number;
+  loadDeltaKg: number;
+  repsDelta: number;
+  targetRpe: number;
+  deload: boolean;
+  setsMultiplier: number;
+}
+
+export interface Program {
+  id: ID;
+  userId: ID;
+  name: string;
+  weeks: number;
+  routineId: ID;
+  progression: ProgressionRule;
+  deloadWeek: number | null;
+  startDate: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string | null;
+}
+
+export interface BodyweightEntry {
+  id: ID;
+  userId: ID;
+  kg: number;
+  date: string; // YYYY-MM-DD
+  createdAt: string;
   updatedAt: string;
 }
 

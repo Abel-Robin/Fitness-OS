@@ -27,6 +27,7 @@ import { historyFor, allPRs } from '@/lib/data/workouts';
 import { filterBy } from '@/lib/store';
 import { routinesFor } from '@/lib/data/routines';
 import { ACCENTS, cn, formatVolume, levelProgress, prettyDate, timeAgo } from '@/lib/utils';
+import { PhotosCard } from '@/components/photos/PhotosCard';
 
 export default function ProfilePage() {
   const { user, settings, toast } = useApp();
@@ -134,6 +135,8 @@ export default function ProfilePage() {
           </div>
         </div>
       </Card>
+
+      <PhotosCard userId={user.id} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Sessions" value={user.totalWorkouts} icon={Dumbbell} tone="accent" />
