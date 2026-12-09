@@ -11,7 +11,7 @@ edit. Unit, build, check and e2e output is in `artifacts/audit/verify.log`
 | Unit/integration tests pass | `npm run test:coverage` | PASS | `Test Files 35 passed (35)`, `Tests 194 passed (194)` |
 | Coverage thresholds (80 stmts / 70 branches) met | `npm run test:coverage` | PASS | `All files | 85.39 | 85.02 | 84.91 | 85.39` |
 | Production build succeeds | `npm run build` | PASS | `✓ built in` |
-| Initial JS stays inside budget | `npm run size:check` | PASS | `TOTAL initial gzip: 220074 bytes`, limit 300 kB |
+| Initial JS stays inside budget | `npm run size:check` | PASS | `TOTAL initial gzip: 220084 bytes`, limit 300 kB |
 | Public API surface unchanged | `npm run surface:check` | PASS | `surface:check: PASS` |
 | Audit hygiene checks pass | `npm run audit:tests` | PASS | `audit:tests: PASS` |
 | Sabotage audit kills every guarded behaviour | `npm run audit:mutation` | PASS | 46 killed, 1 equivalent, 0 survived of 47 |
@@ -33,7 +33,7 @@ edit. Unit, build, check and e2e output is in `artifacts/audit/verify.log`
 | Sabotage entries cover the adoption logic | `npm run audit:mutation` | PASS | owner rewrite, XP refId dedupe and summary count each killed by the focused suite |
 | The library is re-seeded once and nothing is missing after import | `npm run e2e` | PASS | 69 exercise ids, no duplicates, no routine exercise id missing |
 | The rendered QR image really decodes | `npm run e2e` | PASS | `e2e/transfer-qr.spec.ts` reads the canvas pixels with `jsqr` and gets the exact code back |
-| A code near the 4,300-character limit still decodes | `npm run e2e` | PASS | account grown to within 200 characters of the limit, QR read back exactly; 5 repeated runs passed |
+| A code near the 4,300-character limit still decodes | `npm run e2e` | PASS | account grown to within 200 characters of the limit, QR read back exactly; 8 repeated runs passed after the test learned to wait for the canvas draw |
 | The payload leaves out the shared library and device records | `npx vitest run src/lib/transfer.test.ts` | PASS | 9 tests; decoded `exercises`, `credentials`, `sessions`, `attempts` are empty; input not mutated |
 | Import re-owns records and does not double-credit XP or achievements | `npx vitest run src/lib/transfer.test.ts` | PASS | owner id rewritten, profiles/credentials dropped, already-credited refIds and unlocked achievements removed |
 

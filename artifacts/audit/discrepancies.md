@@ -101,14 +101,24 @@
    panel 324 px wide inside the 390 px screen, 484 px tall, no clipped text, both
    buttons visible.
 
-   **Unresolved:** the `verify:full` run after that change had 8 of 9 e2e flows
-   pass; `transfer-qr.spec.ts` ("a code just under the limit still decodes")
-   returned `null` from `jsqr`. Unit tests, coverage, size, surface and audit
-   tests all passed. This is the near-limit decode path that was already
-   sensitive to the account's random data; the panel change does not touch the QR
-   canvas or the encoder. The run has not been repeated and the cause is not
-   known. The terminal tool became unavailable during this session, so the failure
-   was left unresolved rather than papered over.
+   That run also exposed a second problem: `transfer-qr.spec.ts` ("a code just
+   under the limit still decodes") failed about once in six runs with `null` from
+   `jsqr`. The panel change does not touch the QR path, so the cause was in the QR
+   test and drawing. Fixed:
+
+   - The test read the canvas pixels as soon as the `<canvas>` became visible,
+     but `toCanvas` draws asynchronously. It could read a half-drawn image. The
+     test now waits until the canvas width leaves its default 300 px before it
+     reads pixels. This was the main cause.
+   - The QR image used a 1-module margin. The QR standard asks for 4 quiet
+     modules, so the margin is now 4.
+   - Codes above 160 modules now get at least 5 pixels per module instead of 4,
+     which helps dense codes decode.
+
+   After the fix, 8 repeated runs of the near-limit test all passed, and
+   `verify:full` passed with 9 of 9 e2e flows. The fix was tested with `jsqr` on a
+   rendered canvas only; no phone camera was used, and the limit is still 4,300
+   characters.
 
 5. **Mutation survivor: program XP needs every session complete.** The sabotage
    audit removed the `if (sessions.some((s) => s.status !== 'completed')) return 0;`

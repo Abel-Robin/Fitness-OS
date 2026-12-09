@@ -5,7 +5,7 @@
 - [x] `npm test` passes — 35 files, 194 tests
 - [x] Coverage thresholds 80 statements / 70 branches met — 85.39 / 85.02
 - [x] `npm run build` passes
-- [x] `size:check` passes — initial gzip 220089 bytes (limit 300 kB)
+- [x] `size:check` passes — initial gzip 220084 bytes (limit 300 kB)
 - [x] `surface:check` passes
 - [x] `audit:tests` passes
 - [x] `qrcode` is dynamically imported only and lives in its own lazy chunk
@@ -23,8 +23,10 @@
 - [x] QR decode covered: `e2e/transfer-qr.spec.ts` reads the rendered canvas with
       `jsqr` and gets the exact code back
 - [x] Limit shown to be scannable: a code within 200 characters of the
-      4,300-character limit is decoded from its rendered canvas (5 repeated runs
-      passed); the canvas now uses a whole number of pixels per module
+      4,300-character limit is decoded from its rendered canvas (8 repeated runs
+      passed after the draw fix); the canvas uses a whole number of pixels per
+      module, a 4-module quiet zone, and at least 5 px per module above 160
+      modules
 - [x] Second-profile flow covered: code created in one browser context and
       imported into a different account in a clean context; the imported routines
       are re-owned by the importing account, visible on `/routines`, the library
@@ -43,10 +45,10 @@
       panel below the sticky header, both buttons inside the viewport before and
       after expanding both lists, that the seventh routine and seventh workout
       appear behind `Show all 7`, and that the import still applies
-- [ ] The whole e2e suite (9 flows) passes in `npm run verify:full` — the last run
-      had 8 passed and 1 failed: `transfer-qr.spec.ts` "a code just under the
-      limit still decodes" returned `null` from `jsqr`. Not yet diagnosed or
-      rerun; the panel change does not touch the QR path
+- [x] The whole e2e suite (9 flows) passes in `npm run verify:full`
+- [x] The near-limit QR test no longer races the canvas draw: it waits until the
+      canvas width leaves its default 300 px before reading pixels; 8 repeated
+      runs passed after the fix
 - [x] Transfer payload leaves out the shared movement library and device-only
       records; limit 4,300 characters fits a version-40 QR at level L
 - [x] Unit tests cover the exclusion and the compressed encode/decode path

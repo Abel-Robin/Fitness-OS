@@ -1,11 +1,11 @@
 {
-  "totalInitialGzip": 220074,
+  "totalInitialGzip": 220084,
   "limit": 307200,
   "chunks": [
     {
-      "file": "assets/index-lW8PldPP.js",
+      "file": "assets/index-LdYjowGZ.js",
       "raw": 138495,
-      "gzip": 42807
+      "gzip": 42817
     },
     {
       "file": "assets/react-C81ONvQ9.js",
