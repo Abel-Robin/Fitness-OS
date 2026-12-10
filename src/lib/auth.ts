@@ -70,6 +70,14 @@ function tooManyAttempts(key: string): boolean {
   );
 }
 
+/**
+ * Autofill can add a space at the start or end of a password. Spaces there are
+ * not part of the password, so sign up and sign in ignore them.
+ */
+export function normalizePassword(password: string): string {
+  return password.trim();
+}
+
 export interface SignUpInput {
   email: string;
   password: string;
@@ -80,9 +88,10 @@ export interface SignUpInput {
 export async function signUp(input: SignUpInput): Promise<{ profile: Profile; loginCode: string }> {
   const email = input.email.trim().toLowerCase();
   const username = input.username.trim();
+  const password = normalizePassword(input.password);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
     throw new AuthError('Enter a valid email address.');
-  const pwError = validatePassword(input.password);
+  const pwError = validatePassword(password);
   if (pwError) throw new AuthError(pwError);
   const userError = validateUsername(username);
   if (userError) throw new AuthError(userError);
@@ -96,7 +105,7 @@ export async function signUp(input: SignUpInput): Promise<{ profile: Profile; lo
   if (findBy('credentials', (c) => c.usernameLower === username.toLowerCase()))
     throw new AuthError('That username is taken.', 'username_taken');
 
-  const passwordHash = await hashSecret(input.password, 600_000);
+  const passwordHash = await hashSecret(password, 600_000);
   const loginCode = generateLoginCode();
   const codeHash = await hashSecret(loginCode.replace('-', ''), 60_000);
   const id = uid('usr');
@@ -171,7 +180,7 @@ export async function signUp(input: SignUpInput): Promise<{ profile: Profile; lo
   await createSession(id);
   void cloud.onLogin({
     email,
-    password: input.password,
+    password,
     mode: 'signup',
     username,
     displayName: input.displayName.trim(),
@@ -266,7 +275,7 @@ export async function signInWithPassword(identifier: string, password: string): 
       'missing',
     );
   }
-  return verifyCredential(cred, password, rateKey);
+  return verifyCredential(cred, normalizePassword(password), rateKey);
 }
 
 export async function signInWithCode(username: string, code: string): Promise<Profile> {
@@ -373,7 +382,7 @@ async function finishLogin(
 export async function regenerateLoginCode(userId: string, password: string): Promise<string> {
   const cred = findBy('credentials', (c) => c.userId === userId);
   if (!cred) throw new AuthError('Account not found.');
-  const ok = await verifySecret(password, cred.password);
+  const ok = await verifySecret(normalizePassword(password), cred.password);
   if (!ok) throw new AuthError('Password is incorrect.', 'invalid');
   const code = generateLoginCode();
   const codeHash = await hashSecret(code.replace('-', ''), 60_000);
@@ -392,7 +401,7 @@ export async function regenerateLoginCode(userId: string, password: string): Pro
 export async function revokeLoginCode(userId: string, password: string) {
   const cred = findBy('credentials', (c) => c.userId === userId);
   if (!cred) throw new AuthError('Account not found.');
-  const ok = await verifySecret(password, cred.password);
+  const ok = await verifySecret(normalizePassword(password), cred.password);
   if (!ok) throw new AuthError('Password is incorrect.', 'invalid');
   write((d) => {
     const c = d.credentials.find((x) => x.userId === userId);
@@ -407,11 +416,11 @@ export async function revokeLoginCode(userId: string, password: string) {
 export async function changePassword(userId: string, current: string, next: string) {
   const cred = findBy('credentials', (c) => c.userId === userId);
   if (!cred) throw new AuthError('Account not found.');
-  if (!(await verifySecret(current, cred.password)))
+  if (!(await verifySecret(normalizePassword(current), cred.password)))
     throw new AuthError('Current password is incorrect.', 'invalid');
-  const pwError = validatePassword(next);
+  const pwError = validatePassword(normalizePassword(next));
   if (pwError) throw new AuthError(pwError);
-  const hash = await hashSecret(next, 600_000);
+  const hash = await hashSecret(normalizePassword(next), 600_000);
   write((d) => {
     const c = d.credentials.find((x) => x.userId === userId);
     if (c) {
@@ -443,9 +452,9 @@ export async function recoverWithCode(username: string, code: string, newPasswor
     noteAttempt(rateKey);
     throw new AuthError('We could not verify that username and code.', 'invalid');
   }
-  const pwError = validatePassword(newPassword);
+  const pwError = validatePassword(normalizePassword(newPassword));
   if (pwError) throw new AuthError(pwError);
-  const hash = await hashSecret(newPassword, 600_000);
+  const hash = await hashSecret(normalizePassword(newPassword), 600_000);
   write((d) => {
     const c = d.credentials.find((x) => x.userId === cred.userId);
     if (!c) return;
@@ -454,7 +463,10 @@ export async function recoverWithCode(username: string, code: string, newPasswor
     c.lockedUntil = null;
     c.updatedAt = nowISO();
   });
-  return finishLogin(cred.userId, { email: cred.emailLower, password: newPassword });
+  return finishLogin(cred.userId, {
+    email: cred.emailLower,
+    password: normalizePassword(newPassword),
+  });
 }
 
 export async function changeEmail(userId: string, email: string, password: string) {
@@ -465,7 +477,7 @@ export async function changeEmail(userId: string, email: string, password: strin
   if (existing) throw new AuthError('That email is already in use.', 'email_taken');
   const cred = findBy('credentials', (c) => c.userId === userId);
   if (!cred) throw new AuthError('Account not found.');
-  if (!(await verifySecret(password, cred.password)))
+  if (!(await verifySecret(normalizePassword(password), cred.password)))
     throw new AuthError('Password is incorrect.', 'invalid');
   write((d) => {
     const c = d.credentials.find((x) => x.userId === userId);
@@ -491,7 +503,7 @@ export async function changeUsername(userId: string, username: string, password:
   if (exists) throw new AuthError('That username is taken.', 'username_taken');
   const cred = findBy('credentials', (c) => c.userId === userId);
   if (!cred) throw new AuthError('Account not found.');
-  if (!(await verifySecret(password, cred.password)))
+  if (!(await verifySecret(normalizePassword(password), cred.password)))
     throw new AuthError('Password is incorrect.', 'invalid');
   write((d) => {
     const c = d.credentials.find((x) => x.userId === userId);

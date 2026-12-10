@@ -16,6 +16,14 @@ async function signIn(page: import('@playwright/test').Page, identifier: string,
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
+test('a password copied with spaces at its ends still signs in', async ({ page }) => {
+  const username = await register(page);
+  await endSession(page);
+  // Autofill can add a space at the start or end.
+  await signIn(page, username, ` ${PASSWORD} `);
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
 test('a registered account signs in with its username or its email', async ({ page }) => {
   const username = await register(page);
   const email = await page.evaluate(async () => {

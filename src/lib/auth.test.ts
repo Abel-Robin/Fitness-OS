@@ -63,6 +63,26 @@ describe('auth', () => {
     );
   });
 
+  it('sign up and sign in ignore spaces at the ends of the password', async () => {
+    localStorage.removeItem('forge.session.token');
+    __resetCacheForTests();
+    // A password copied from autofill can carry spaces. They are not stored.
+    await signUp({
+      username: 'hana',
+      displayName: 'Hana',
+      email: 'h@x.com',
+      password: '  Passw0rd!  ',
+    });
+    localStorage.removeItem('forge.session.token');
+    __resetCacheForTests();
+    expect((await signInWithPassword('h@x.com', 'Passw0rd!')).username).toBe('hana');
+    localStorage.removeItem('forge.session.token');
+    expect((await signInWithPassword('hana', ' Passw0rd!\t')).username).toBe('hana');
+    localStorage.removeItem('forge.session.token');
+    // Only the ends are ignored: a space in the middle is still part of it.
+    await expect(signInWithPassword('hana', ' Pass worD! ')).rejects.toThrow('incorrect');
+  });
+
   it('username+code login handles success', async () => {
     const res = await signUp({
       username: 'carol',

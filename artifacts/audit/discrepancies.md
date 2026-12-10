@@ -151,7 +151,7 @@
 
 11. **e2e coverage is still a subset.** Ten flows run; print, photos,
     pain/substitution, timers and voice have no browser-level test. Their logic
-    is covered by the 195 unit/integration tests.
+    is covered by the 196 unit/integration tests.
 
 12. **QR verify is a decoder, not a phone camera.** `jsqr` reads the canvas at its
     drawing resolution. That proves the symbol is valid and not over-dense, but it
@@ -188,10 +188,17 @@
       another browser, another origin (`localhost` vs `127.0.0.1`) or after
       clearing site data cannot be signed in to, and the old message hid that.
 
-    What is still not covered: a real phone keyboard, password-manager autofill
-    or a password with stray spaces. Passwords are compared exactly; a trailing
-    space added by autocomplete will still fail. No change was made to that
-    behaviour.
+    A password with spaces at its start or end now works. Sign up and sign in
+    call `normalizePassword()` (`src/lib/auth.ts`), which trims the password, so
+    a space added by autofill is not stored and cannot fail a later sign-in.
+    Only the ends are trimmed: a space in the middle is still part of the
+    password. Covered by a unit test (`src/lib/auth.test.ts`) and a browser test
+    (`e2e/auth-signin.spec.ts`, `a password copied with spaces at its ends still
+    signs in`).
+
+    What is still not covered: a real phone keyboard and a real
+    password-manager autofill. The browser test types the spaces into the
+    fields itself.
 
 18. Commits `3e0caa5` and the sign-in fix are pushed to `origin/main`
     (`Abel-Robin/Fitness-OS`). Earlier runs in this file said the tree was

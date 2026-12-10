@@ -102,7 +102,8 @@ export default function AuthPage() {
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (register.password !== register.confirm) {
+    // A space at the start or end is ignored, so it cannot make the boxes differ.
+    if (register.password.trim() !== register.confirm.trim()) {
       setError('Passwords do not match.');
       return;
     }

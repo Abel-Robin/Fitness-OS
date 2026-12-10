@@ -2,10 +2,10 @@
 
 - [x] `format:check` passes (whole repo, including `e2e/` and `playwright.config.ts`)
 - [x] `tsc -b` passes
-- [x] `npm test` passes — 35 files, 195 tests
-- [x] Coverage thresholds 80 statements / 70 branches met — 85.40 / 85.04
+- [x] `npm test` passes — 35 files, 196 tests
+- [x] Coverage thresholds 80 statements / 70 branches met — 85.36 / 85.05
 - [x] `npm run build` passes
-- [x] `size:check` passes — initial gzip 220193 bytes (limit 300 kB)
+- [x] `size:check` passes — initial gzip 220220 bytes (limit 300 kB)
 - [x] `surface:check` passes
 - [x] `audit:tests` passes
 - [x] `qrcode` is dynamically imported only and lives in its own lazy chunk
@@ -14,7 +14,7 @@
       (`mutation-checks.md`)
 - [x] One sabotage entry exists for every feature in the brief
 - [x] Playwright installed (Chromium headless shell 159)
-- [x] `npm run e2e` passes — 8 browser flows
+- [x] `npm run e2e` passes — 11 browser flows
 - [x] Generator flow covered: split generated, saved as routines, used to build a
       block that persists after reload
 - [x] Transfer flow covered: real account gets a code (about 3,848 characters),

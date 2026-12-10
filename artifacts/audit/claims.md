@@ -8,15 +8,16 @@ edit. Unit, build, check and e2e output is in `artifacts/audit/verify.log`
 |---|---|---|---|
 | Format check passes | `npm run format:check` | PASS | `All matched files use Prettier code style!` |
 | TypeScript build passes | `npx tsc -b` | PASS | exit 0, no diagnostics |
-| Unit/integration tests pass | `npm run test:coverage` | PASS | `Test Files 35 passed (35)`, `Tests 195 passed (195)` |
-| Coverage thresholds (80 stmts / 70 branches) met | `npm run test:coverage` | PASS | `All files | 85.40 | 85.04 | 84.91 | 85.40` |
+| Unit/integration tests pass | `npm run test:coverage` | PASS | `Test Files 35 passed (35)`, `Tests 196 passed (196)` |
+| Coverage thresholds (80 stmts / 70 branches) met | `npm run test:coverage` | PASS | `All files | 85.36 | 85.05 | 84.94 | 85.36` |
 | Production build succeeds | `npm run build` | PASS | `✓ built in` |
-| Initial JS stays inside budget | `npm run size:check` | PASS | `TOTAL initial gzip: 220193 bytes`, limit 300 kB |
+| Initial JS stays inside budget | `npm run size:check` | PASS | `TOTAL initial gzip: 220220 bytes`, limit 300 kB |
 | Public API surface unchanged | `npm run surface:check` | PASS | `surface:check: PASS` |
 | Audit hygiene checks pass | `npm run audit:tests` | PASS | `audit:tests: PASS` |
 | Sabotage audit kills every guarded behaviour | `npm run audit:mutation` | PASS | 46 killed, 1 equivalent, 0 survived of 47 |
 | `qrcode` is not in the entry bundle | `dist/.vite/manifest.json` + `size:check` chunks | PASS | only the Settings page imports it dynamically → `assets/browser-*.js` |
-| Auth guard, registration and session restore work in a browser | `npm run e2e` | PASS | 10 flows |
+| Auth guard, registration and session restore work in a browser | `npm run e2e` | PASS | 11 flows |
+| A password with spaces at its ends signs in | `e2e/auth-signin.spec.ts` | PASS | `a password copied with spaces at its ends still signs in`: `" Passw0rd! "` typed into the field reaches the dashboard |
 | A registered account signs in with its username or its email | `e2e/auth-signin.spec.ts` | PASS | handle, `@handle` and email each reach the dashboard; a wrong password is refused with `Email, username or password is incorrect.` |
 | A generated split is saved as routines and becomes a block | `npm run e2e` | PASS | `e2e/generator.spec.ts` |
 | A real account gets a usable transfer code and its QR image | `npm run e2e` | PASS | `e2e/transfer.spec.ts`: code shown, ≤ 4,300 characters, QR canvas visible |
