@@ -1,6 +1,6 @@
 # Mutation / Sabotage Audit
 
-Generated 2026-12-09 by `node scripts/mutation-audit.mjs` (no new dependencies).
+Generated 2026-12-10 by `node scripts/mutation-audit.mjs` (no new dependencies).
 
 Each row rewrites one implementation line to break a single protected behaviour,
 runs only the focused test file, then restores the original source byte-for-byte.

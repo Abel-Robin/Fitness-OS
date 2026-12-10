@@ -39,6 +39,30 @@ describe('auth', () => {
     await expect(signInWithPassword('b@x.com', 'wrong')).rejects.toBeTruthy();
   });
 
+  it('password login accepts the username as well as the email', async () => {
+    await signUp({
+      username: 'gina',
+      displayName: 'Gina',
+      email: 'g@x.com',
+      password: 'Passw0rd!',
+    });
+    localStorage.removeItem('forge.session.token');
+    __resetCacheForTests();
+    // Case-insensitive handle, with or without the leading @.
+    expect((await signInWithPassword('Gina', 'Passw0rd!')).username).toBe('gina');
+    localStorage.removeItem('forge.session.token');
+    expect((await signInWithPassword('@gina', 'Passw0rd!')).username).toBe('gina');
+    localStorage.removeItem('forge.session.token');
+    expect((await signInWithPassword('g@x.com', 'Passw0rd!')).username).toBe('gina');
+    localStorage.removeItem('forge.session.token');
+    await expect(signInWithPassword('gina', 'wrong')).rejects.toThrow('incorrect');
+    // An identifier that is not stored on this browser says so, instead of
+    // pretending the password was wrong.
+    await expect(signInWithPassword('nobody', 'Passw0rd!')).rejects.toThrow(
+      'No account on this browser',
+    );
+  });
+
   it('username+code login handles success', async () => {
     const res = await signUp({
       username: 'carol',

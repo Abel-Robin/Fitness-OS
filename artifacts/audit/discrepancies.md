@@ -116,7 +116,7 @@
      which helps dense codes decode.
 
    After the fix, 8 repeated runs of the near-limit test all passed, and
-   `verify:full` passed with 9 of 9 e2e flows. The fix was tested with `jsqr` on a
+   `verify:full` passed with 10 of 10 e2e flows. The fix was tested with `jsqr` on a
    rendered canvas only; no phone camera was used, and the limit is still 4,300
    characters.
 
@@ -149,9 +149,9 @@
    blocking always leaves a `friendships` row, so the existing-blocked branch
    rejects the same call.
 
-11. **e2e coverage is still a subset.** Nine flows run; print, photos,
+11. **e2e coverage is still a subset.** Ten flows run; print, photos,
     pain/substitution, timers and voice have no browser-level test. Their logic
-    is covered by the 192 unit/integration tests.
+    is covered by the 195 unit/integration tests.
 
 12. **QR verify is a decoder, not a phone camera.** `jsqr` reads the canvas at its
     drawing resolution. That proves the symbol is valid and not over-dense, but it
@@ -173,4 +173,26 @@
 16. `jsqr` was added as a **devDependency** for the QR decode test. It is not in
     the runtime bundle; `size:check` is unchanged.
 
-17. The working tree is uncommitted; nothing was committed.
+17. **Reported sign-in failure.** A user reported "wrong account password"
+    after registering. The email + password path was reproduced in headless
+    Chromium (register, reload, sign out, sign in) and worked; the stored hash
+    verified and the session opened. The likely causes that could be reproduced
+    were addressed:
+
+    - The password tab only accepted the email. A user who typed the username
+      shown at signup got "Email or password is incorrect." The field now
+      accepts either (case-insensitive, optional leading `@`), and the error
+      says `Email, username or password is incorrect.`
+    - An identifier that is not stored on this browser now says so, instead of
+      blaming the password: the store is per browser, so an account made in
+      another browser, another origin (`localhost` vs `127.0.0.1`) or after
+      clearing site data cannot be signed in to, and the old message hid that.
+
+    What is still not covered: a real phone keyboard, password-manager autofill
+    or a password with stray spaces. Passwords are compared exactly; a trailing
+    space added by autocomplete will still fail. No change was made to that
+    behaviour.
+
+18. Commits `3e0caa5` and the sign-in fix are pushed to `origin/main`
+    (`Abel-Robin/Fitness-OS`). Earlier runs in this file said the tree was
+    uncommitted; that is no longer true.

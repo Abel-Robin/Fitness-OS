@@ -2,10 +2,10 @@
 
 - [x] `format:check` passes (whole repo, including `e2e/` and `playwright.config.ts`)
 - [x] `tsc -b` passes
-- [x] `npm test` passes — 35 files, 194 tests
-- [x] Coverage thresholds 80 statements / 70 branches met — 85.39 / 85.02
+- [x] `npm test` passes — 35 files, 195 tests
+- [x] Coverage thresholds 80 statements / 70 branches met — 85.40 / 85.04
 - [x] `npm run build` passes
-- [x] `size:check` passes — initial gzip 220084 bytes (limit 300 kB)
+- [x] `size:check` passes — initial gzip 220193 bytes (limit 300 kB)
 - [x] `surface:check` passes
 - [x] `audit:tests` passes
 - [x] `qrcode` is dynamically imported only and lives in its own lazy chunk
@@ -45,7 +45,11 @@
       panel below the sticky header, both buttons inside the viewport before and
       after expanding both lists, that the seventh routine and seventh workout
       appear behind `Show all 7`, and that the import still applies
-- [x] The whole e2e suite (9 flows) passes in `npm run verify:full`
+- [x] The whole e2e suite (10 flows) passes in `npm run verify:full`
+- [x] Sign-in accepts the email or the username (with or without `@`), and an
+      unknown identifier says no account is stored on this browser instead of
+      blaming the password; covered by a unit test and
+      `e2e/auth-signin.spec.ts`
 - [x] The near-limit QR test no longer races the canvas draw: it waits until the
       canvas width leaves its default 300 px before reading pixels; 8 repeated
       runs passed after the fix

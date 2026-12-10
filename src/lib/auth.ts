@@ -247,15 +247,24 @@ export function signOut() {
   localStorage.removeItem(SESSION_KEY);
 }
 
-export async function signInWithPassword(email: string, password: string): Promise<Profile> {
-  const emailLower = email.trim().toLowerCase();
-  const rateKey = `pw:${emailLower}`;
+/**
+ * Password sign-in. The identifier is the account email or the username (an
+ * optional leading `@` is ignored), so a signed-up user cannot get stuck by
+ * typing the handle the app showed them instead of the email.
+ */
+export async function signInWithPassword(identifier: string, password: string): Promise<Profile> {
+  const key = identifier.trim().replace(/^@/, '').toLowerCase();
+  const rateKey = `pw:${key}`;
   if (tooManyAttempts(rateKey))
     throw new AuthError('Too many attempts. Wait 15 minutes and try again.', 'rate_limited');
-  const cred = findBy('credentials', (c) => c.emailLower === emailLower);
+  const cred = findBy('credentials', (c) => c.emailLower === key || c.usernameLower === key);
   if (!cred) {
     noteAttempt(rateKey);
-    throw new AuthError('Email or password is incorrect.', 'invalid');
+    // The store is per browser, so a common cause is signing in somewhere else.
+    throw new AuthError(
+      'No account on this browser has that email or username. Create an account, or sign in on the browser where you registered.',
+      'missing',
+    );
   }
   return verifyCredential(cred, password, rateKey);
 }
@@ -296,7 +305,7 @@ async function verifyCredential(
   if (!ok) {
     noteAttempt(rateKey);
     await registerFailure(cred.userId);
-    throw new AuthError('Email or password is incorrect.', 'invalid');
+    throw new AuthError('Email, username or password is incorrect.', 'invalid');
   }
   await clearFailures(cred.userId);
   // Transparently upgrade legacy (120k) hashes to 600k on next successful login.

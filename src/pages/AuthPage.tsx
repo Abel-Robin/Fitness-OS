@@ -192,7 +192,7 @@ export default function AuthPage() {
             </h2>
             <p className="mt-1.5 text-sm text-ink-400">
               {view === 'login'
-                ? 'Sign in with your email and password, or your login code.'
+                ? 'Sign in with your email or username and password, or your login code.'
                 : 'Your login code is generated once and shown only to you.'}
             </p>
           </div>
@@ -231,13 +231,13 @@ export default function AuthPage() {
 
           {view === 'login' && mode === 'password' && (
             <form onSubmit={handlePasswordLogin} className="space-y-4">
-              <Field label="Email">
+              <Field label="Email or username" hint="Either one works with your password.">
                 <Input
-                  type="email"
-                  autoComplete="email"
+                  type="text"
+                  autoComplete="username"
                   value={login.email}
                   onChange={(e) => setLogin({ ...login, email: e.target.value })}
-                  placeholder="you@example.com"
+                  placeholder="you@example.com or ironpanda"
                   required
                 />
               </Field>
